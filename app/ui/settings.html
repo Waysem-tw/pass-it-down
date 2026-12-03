@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>設定｜傳下去</title>
+  <link rel="icon" href="/ui/assets/logo_mark.svg">
+  <link rel="stylesheet" href="/ui/assets/theme.css">
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body class="settings-page">
+  <header class="top">
+    <img id="logo" src="/v1/branding/logo" alt="logo">
+    <div class="product"><b>傳下去</b><span>師傅講一遍，經驗傳下去</span></div>
+    <div class="status" id="page-title">設定</div>
+    <a class="ghost-link" href="/ui/index.html" id="back">← 回主畫面</a>
+  </header>
+
+  <main class="settings">
+    <div class="wizard-intro" id="wizard-intro" hidden>
+      <h1>歡迎使用「傳下去」<span class="tagline">師傅講一遍，經驗傳下去。</span></h1>
+      <p class="hint">請設定整理方式與轉錄模型，日後可於「設定」變更。</p>
+    </div>
+
+    <nav class="set-nav" id="set-nav">
+      <button data-pane="sec-llm">整理方式</button>
+      <button data-pane="sec-asr">轉錄模型</button>
+      <button data-pane="sec-template">欄位模板</button>
+      <button data-pane="sec-storage">紀錄與資料夾</button>
+      <button data-pane="sec-logo">標頭 logo</button>
+    </nav>
+
+    <div class="panes">
+    <section class="card" id="sec-llm">
+      <h2>整理方式（逐字稿 → 欄位）</h2>
+      <p class="hint">錄音只在本機轉成逐字稿，<b>錄音檔不會送出</b>；此處選擇逐字稿交由誰整理成欄位。</p>
+      <label class="choice"><input type="radio" name="llm" value="none">
+        <div><b>暫不設定，只轉錄</b>
+          <div class="dest">資料去向：錄音與逐字稿皆留在本機；紀錄標示「未整理」。</div></div></label>
+      <label class="choice"><input type="radio" name="llm" value="gemini">
+        <div><b>雲端：Google Gemini</b>
+          <div class="dest">資料去向：<b>逐字稿送至 Google</b>（Gemini API），錄音不送出。免費方案的內容可能用於改進產品並經人工審閱，付費方案不會；以申請時的條款為準。</div>
+          <div class="sub" data-for="gemini">
+            <div class="pair">
+              <label>模型 <input id="gemini-model" value="gemini-2.5-pro"></label>
+              <label>金鑰 <span class="model-row"><input id="gemini-key" type="password" autocomplete="off" placeholder="貼上 Gemini API 金鑰"><button class="small clear-key" type="button" data-slot="llm" hidden title="從 Windows 認證管理員刪除已存的金鑰">清除</button></span></label>
+            </div>
+            <div class="hint" id="gemini-key-state"></div>
+          </div></div></label>
+      <label class="choice"><input type="radio" name="llm" value="openai">
+        <div><b>OpenAI 相容服務（地端 Ollama、LM Studio 等，或雲端 OpenAI）</b>
+          <div class="dest">資料去向：逐字稿送至填寫的位址。地端位址（本機或工廠內網）<b>資料不離開工廠</b>，需自行安裝模型服務；雲端網址則<b>送至該服務</b>。</div>
+          <div class="sub" data-for="openai">
+            <div class="hint spec">地端建議規格：記憶體 16 GB 以上（模型約 7 GB）。實測 Gemma 4 E4B（Ollama：gemma4:e4b）、筆電 CPU 每筆約 3 分鐘，閒置後首次使用約 5 分鐘。</div>
+            <label>服務位址 <input id="openai-url" value="http://localhost:11434/v1"></label>
+            <div class="hint"><span id="openai-dest"></span><span id="openai-models-state"></span></div>
+            <div class="pair">
+              <label>模型名稱 <span class="model-row"><input id="openai-model" list="openai-models" placeholder="例如 gemma4:e4b" autocomplete="off"><button class="small" id="openai-refresh" type="button" title="向地端服務查詢已安裝的模型">重新整理</button></span></label>
+              <datalist id="openai-models"></datalist>
+              <label>金鑰（可留空） <span class="model-row"><input id="openai-key" type="password" autocomplete="off"><button class="small clear-key" type="button" data-slot="llm" hidden title="從 Windows 認證管理員刪除已存的金鑰">清除</button></span></label>
+            </div>
+          </div></div></label>
+    </section>
+
+    <section class="card" id="sec-asr">
+      <h2>轉錄模型</h2>
+      <label class="choice"><input type="radio" name="asr" value="local">
+        <div><b>本機轉錄（建議）</b>
+          <div class="dest">本機轉錄，不需網路；模型首次使用前需下載。</div>
+          <div class="sub" data-for="local"><table class="models" id="models"></table></div></div></label>
+      <label class="choice adv"><input type="radio" name="asr" value="openai">
+        <div><b>OpenAI 相容轉錄服務</b>
+          <div class="dest">資料去向：<b>錄音檔會送到您填的位址</b>。</div>
+          <div class="sub" data-for="asr-openai">
+            <label>服務位址 <input id="asr-url" placeholder="http://localhost:8000/v1"></label>
+            <label>模型名稱 <input id="asr-model" value="whisper-1"></label>
+            <label>金鑰（可留空） <span class="model-row"><input id="asr-key" type="password" autocomplete="off"><button class="small clear-key" type="button" data-slot="asr" hidden title="從 Windows 認證管理員刪除已存的金鑰">清除</button></span></label>
+          </div></div></label>
+      <details class="adv"><summary>進階：轉錄提示開頭</summary>
+        <p class="hint">開頭措辭會影響辨識，例如「以下是機台現場師傅的口述」。留空用預設「以下是口述內容」。</p>
+        <input id="asr-intro" placeholder="以下是口述內容">
+      </details>
+    </section>
+
+    <section class="card adv" id="sec-template">
+      <h2>欄位模板</h2>
+      <label>使用中的模板 <select id="template-select"></select></label>
+      <div class="tpl-list" id="tpl-list"></div>
+      <div class="tpl-editor" id="tpl-editor" hidden>
+        <label>模板名稱 <input id="tpl-name"></label>
+        <label>情境（給整理模型的說明） <input id="tpl-context" placeholder="例如：設備巡檢紀錄"></label>
+        <div class="hint">欄位：代號用小寫英文（例如 equipment），名稱是畫面上顯示的字，說明是告訴模型這欄要抓什麼。</div>
+        <table class="fields-edit" id="tpl-fields"></table>
+        <button class="small" id="tpl-add-field">＋ 加一欄</button>
+        <label>專有名詞（用「、」或逗號分隔；轉錄時優先辨識） <input id="tpl-glossary"></label>
+        <div class="row"><button class="primary small" id="tpl-save">儲存模板</button>
+          <button class="small" id="tpl-cancel">取消</button></div>
+      </div>
+      <button class="small" id="tpl-new">＋ 新增模板</button>
+    </section>
+
+    <section class="card adv" id="sec-storage">
+      <h2>紀錄與監看資料夾</h2>
+      <label>紀錄存放位置</label>
+      <div class="path-row"><input id="storage-dir"><button class="small browse" data-target="storage-dir" hidden>瀏覽…</button></div>
+      <label class="inline"><input type="checkbox" id="keep-copy"> 保存原始錄音的副本（之後可換模型重轉）</label>
+      <label class="inline"><input type="checkbox" id="auto-extract"> 錄音進來就自動整理（關掉＝只轉成逐字稿，到主畫面勾選後按「整理勾選」）</label>
+      <label>監看資料夾（留空＝不監看）</label>
+      <div class="path-row"><input id="watch-dir" placeholder="例如 D:\錄音收件匣"><button class="small browse" data-target="watch-dir" hidden>瀏覽…</button></div>
+      <label>本機 API 埠號（變更後需重新啟動「傳下去」才生效） <input id="port" type="number" min="1024" max="65535"></label>
+      <label class="inline"><input type="checkbox" id="autostart"> 開機時自動在系統匣啟動</label>
+    </section>
+
+    <section class="card adv" id="sec-logo">
+      <h2>標頭 logo</h2>
+      <p class="hint">可換成貴公司的 logo（PNG 或 SVG，1 MB 內），只換主畫面與設定頁標頭；視窗與系統匣圖示不變。</p>
+      <div class="logo-row"><img id="logo-preview" src="/v1/branding/logo" alt="目前的 logo">
+        <input type="file" id="logo-file" accept=".png,.svg,image/png,image/svg+xml" hidden>
+        <button class="small" id="logo-upload">上傳 logo</button>
+        <button class="ghost small" id="logo-reset">還原微兆 logo</button></div>
+    </section>
+    </div>
+  </main>
+
+  <div class="save-bar">
+    <span id="save-msg"></span>
+    <button class="primary" id="save">儲存設定</button>
+  </div>
+
+  <script src="/ui/settings.js"></script>
+</body>
+</html>

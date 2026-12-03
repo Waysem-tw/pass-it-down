@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>傳下去</title>
+  <link rel="icon" href="/ui/assets/logo_mark.svg">
+  <link rel="stylesheet" href="/ui/assets/theme.css">
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+  <header class="top">
+    <img id="logo" src="/v1/branding/logo" alt="logo">
+    <div class="product"><b>傳下去</b><span>師傅講一遍，經驗傳下去</span></div>
+    <div class="status" id="status">連線中…</div>
+    <button class="ghost" id="open-settings" title="設定">設定</button>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="layout">
+    <section class="left">
+      <div class="drop" id="drop" tabindex="0">
+        <div class="drop-title">把錄音檔拖到這裡</div>
+        <div class="drop-sub">或按這裡選檔（wav、mp3、m4a、webm）</div>
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac" multiple hidden>
+      </div>
+      <div class="rec-row">
+        <button class="primary" id="record" hidden>● 錄音</button>
+        <span class="rec-hint" id="rec-hint"></span>
+      </div>
+
+      <div class="list-head">
+        <h2>最近紀錄</h2>
+        <span class="list-actions">
+          <button class="ghost small" id="extract-checked" disabled title="勾選的紀錄沿用逐字稿重新整理">整理勾選</button>
+          <button class="ghost small" id="export-csv" disabled>匯出勾選（CSV）</button>
+        </span>
+      </div>
+      <ul class="records" id="records"><li class="empty">還沒有紀錄</li></ul>
+    </section>
+
+    <section class="detail" id="detail">
+      <div class="placeholder">選一筆紀錄來看逐字稿與整理結果</div>
+    </section>
+  </main>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>

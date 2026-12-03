@@ -1,0 +1,23 @@
+「傳下去」（PassItDown）
+Copyright 2026 The PassItDown Authors
+
+本程式採 Apache License 2.0 授權，全文見 LICENSE。
+Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
+
+商標與標誌 / Trademarks and logos
+--------------------------------
+「微兆」、「Waysem」名稱與其標誌（包含 app/ui/assets 內的圖檔）不在上述授權範圍內，保留所有權利。
+你可以在說明來源時提到這些名稱，也可以照原樣散布本程式；但修改後的版本或你自己的產品，
+請換成自己的名稱與標誌，不要讓人誤以為是微兆推出或認可的。
+
+The names "微兆" and "Waysem" and their logos (including the image files in app/ui/assets)
+are not covered by the license above; all rights are reserved. You may use the names to
+describe the origin of this software and may redistribute it unmodified. Modified versions
+and other products must use their own name and logo and must not suggest that they are
+published or endorsed by Waysem.
+
+第三方元件 / Third-party components
+-----------------------------------
+安裝檔內含的第三方元件與授權原文，見安裝資料夾的 THIRD_PARTY_NOTICES.txt。
+The installers include third-party components; see THIRD_PARTY_NOTICES.txt in the
+installation folder for the list and license texts.

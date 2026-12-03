@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-core"
+version = "0.3.1"
+description = "Local speech-to-text and quote-verified structured field extraction (Traditional Chinese)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# 本機轉錄後端（LocalWhisper）。只用 OpenAI 相容轉錄服務的呼叫端可不裝。
+local = ["faster-whisper>=1.0"]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["voice_core*"]

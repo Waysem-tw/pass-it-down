@@ -1,0 +1,12 @@
+/* 微兆品牌色，由品牌資產自動產生，勿手改 */
+:root {
+  --ink: #1c2430;
+  --accent: #0f6b8c;
+  --muted: #5c6672;
+  --alert: #e5484d;
+  --line: #dcd8d0;
+  --bg: #ffffff;
+  --font-zh: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+  --font-en: "Bahnschrift", "Segoe UI", sans-serif;
+}
+/* alert 色只給圖形元件（狀態點、邊框）與大字，不可用於內文（CIS 禁用規則 1） */

@@ -1,0 +1,19 @@
+# 打包用乾淨環境的套件。版本是測試過的組合；只列產品需要的。
+# voice-core 由 scripts/build.py 從原始碼安裝，不列在這裡。
+faster-whisper==1.2.1
+ctranslate2==4.8.1
+av==18.0.0
+onnxruntime==1.27.0
+tokenizers==0.23.1
+huggingface_hub==1.22.0
+numpy==2.4.6
+httpx==0.28.1
+fastapi==0.141.1
+uvicorn==0.52.1
+python-multipart==0.0.32
+keyring==25.7.0
+pystray==0.19.5
+pywebview==6.2.1
+pythonnet==3.2.1
+pillow==12.2.0
+pyinstaller==6.22.3

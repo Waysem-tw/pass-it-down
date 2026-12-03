@@ -1,0 +1,11 @@
+.env
+data/
+results/
+_temp/
+__pycache__/
+*.pkl
+*.pyc
+.venv/
+*.tmp.*
+build/
+dist/
