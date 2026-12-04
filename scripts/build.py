@@ -97,7 +97,7 @@ def build(console: bool) -> None:
     print(f"  檔案 {len(files)} 個，共 {size / 2**20:.0f} MB")
 
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 INSTALLER_OUT = BUILD_ROOT / "installer"
 ISCC_CANDIDATES = [Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Inno Setup 6" / "ISCC.exe",
                    Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"), Path(r"C:\Program Files\Inno Setup 6\ISCC.exe")]

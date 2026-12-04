@@ -10,6 +10,8 @@ from typing import Any, Protocol, runtime_checkable
 
 import httpx
 
+from .net import open_client
+
 
 @runtime_checkable
 class LLM(Protocol):
@@ -22,7 +24,7 @@ class LLM(Protocol):
 
 def _post_json(url: str, headers: dict, body: dict, timeout: float, transport: httpx.BaseTransport | None, who: str) -> Any:
     try:
-        with httpx.Client(timeout=timeout, transport=transport) as client:
+        with open_client(url, timeout, transport) as client:
             resp = client.post(url, headers=headers, json=body)
     except httpx.TimeoutException:
         raise RuntimeError(f"{who}逾時（>{timeout:.0f}s）") from None

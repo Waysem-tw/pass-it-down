@@ -406,6 +406,25 @@ def main() -> int:
         check("OpenAI 相容：雲端網址標示逐字稿會送出", "雲端" in cloud and "api.openai.com" in cloud, cloud)
         check("OpenAI 相容：本機與內網位址標示不離開", "地端" in local and "地端" in lan, f"{local}｜{lan}")
 
+        # 錄音去向：整理方式裡的三句話跟著轉錄模型的選擇變
+        audio_js = "['audio-dest', 'audio-dest-none', 'audio-dest-gemini'].map(i => document.getElementById(i).textContent).join('｜')"
+
+        def audio_for(kind: str, url: str = "") -> str:
+            cdp.js(f"""(() => {{ document.querySelector('input[name=asr][value={kind}]').click();
+                const i = document.getElementById('asr-url'); i.value = {json.dumps(url)}; i.dispatchEvent(new Event('input')); }})()""")
+            return cdp.js(audio_js)
+
+        in_local, in_lan = audio_for("local"), audio_for("openai", "http://192.168.1.20:8000/v1")
+        in_cloud, in_empty = audio_for("openai", "https://asr.example.com/v1"), audio_for("openai")
+        back = audio_for("local")
+        check("本機轉錄：寫錄音不送出，切走再切回仍相同",
+              "錄音檔不會送出" in in_local and "錄音不送出" in in_local and back == in_local, in_local)
+        check("遠端轉錄（地端位址）：三處都寫錄音會送到該位址",
+              in_lan.count("錄音檔會送到 192.168.1.20") == 3 and "地端" in in_lan and "不會送出" not in in_lan, in_lan)
+        check("遠端轉錄（雲端位址）：三處都寫錄音會送到該位址",
+              in_cloud.count("錄音檔會送到 asr.example.com") == 3 and "不離開" not in in_cloud and "不會送出" not in in_cloud, in_cloud)
+        check("遠端轉錄、位址還沒填：不寫錄音不送出", "不會送出" not in in_empty and "不送出" not in in_empty, in_empty)
+
         # 地端模型清單：假的地端 OpenAI 相容服務；另包住網頁的 fetch，記下送出的模型查詢
         hits: list[str] = []
 
@@ -453,14 +472,38 @@ def main() -> int:
             restored = r.read()
         check("還原後回微兆 logo", restored == (PROJECT / "app" / "ui" / "assets" / "wordmark_zh.png").read_bytes())
 
+        # 金鑰屬於別的服務：畫面說明不會送出；同一個服務才顯示「留空＝不變」
+        states_js = "['gemini', 'openai', 'asr'].map(k => document.getElementById(k + '-key').placeholder + '／' + document.getElementById(k + '-key-state').textContent)"
+        store.set_key("llm", "UI-TEST-KEY", "gemini")
+        store.set_key("asr", "UI-TEST-ASR-KEY", "https://a-long-service-name.example.com:8443")
+        cdp.call("Page.reload")
+        cdp.wait("document.readyState === 'complete' && document.querySelector('input[name=llm]:checked')")
+        cdp.wait("!document.querySelector('.clear-key[data-slot=asr]').hidden")
+        st = cdp.js(states_js)
+        check("Gemini 的金鑰：Gemini 欄顯示已設定，其他服務欄寫不會送出",
+              st[0].startswith("已設定") and st[1].startswith("／已存的是 Gemini 的金鑰，不會送給這個服務"), str(st))
+        same = cdp.js(f"""(() => {{ const i = document.getElementById('asr-url');
+            i.value = 'https://A-long-service-name.example.com:8443/v2'; i.dispatchEvent(new Event('input')); return {states_js}[2]; }})()""")
+        check("轉錄位址改成金鑰所屬的服務：顯示已設定", same.startswith("已設定") and same.endswith("／"), same)
+        cdp.js("document.querySelector('input[name=llm][value=openai]').click(); document.querySelector('input[name=asr][value=openai]').click()")
+        cdp.js("(() => { const i = document.getElementById('asr-url'); i.value = 'https://another-long-service.example.com/v1'; i.dispatchEvent(new Event('input')); })()")
+        whys = []
+        for pane in ("sec-llm", "sec-asr"):
+            cdp.js(f"document.querySelector('#set-nav [data-pane={pane}]').click()")
+            if why := overflow():
+                whys.append(f"{pane}：{why}")
+        check("顯示金鑰歸屬與錄音去向說明後仍不需捲動", not whys, "｜".join(whys))
+
         # 清除金鑰：有存金鑰才顯示按鈕；按下後從認證管理員刪除、按鈕收起；多了按鈕仍放得下
-        store.secrets.set("llm", "UI-TEST-KEY")
+        store.secrets.set("llm", "UI-TEST-KEY")  # 沒有所屬紀錄的舊格式
         store.secrets.set("asr", "UI-TEST-ASR-KEY")
         cdp.call("Page.reload")
         cdp.wait("document.readyState === 'complete' && document.querySelector('input[name=llm]:checked')")
         cdp.wait("!document.querySelector('.clear-key[data-slot=asr]').hidden")
         shown_js = "[...document.querySelectorAll('.clear-key')].filter(b => !b.hidden).map(b => b.dataset.slot).join()"
         check("有存金鑰時顯示「清除」（整理兩處、轉錄一處）", cdp.js(shown_js) == "llm,llm,asr", cdp.js(shown_js))
+        st = cdp.js(states_js)
+        check("舊版留下、無法確認歸屬的金鑰：請使用者重新貼上", all("無法確認屬於哪個服務" in s and "重新貼上" in s for s in st), str(st))
         cdp.js("document.querySelector('input[name=llm][value=openai]').click(); document.querySelector('input[name=asr][value=openai]').click()")
         whys = []
         for pane in ("sec-llm", "sec-asr"):

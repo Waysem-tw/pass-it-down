@@ -14,16 +14,18 @@ TimedTranscriber : 選用擴充點：同時回分段時間（0.2.0 起）
 LLM           : 自訂整理後端的 Protocol
 TranscribeError : VoiceHelper.transcribe() 失敗時丟出
 TRANSCRIBE_ONLY : submit(audio, extract=False) 結果的 error 字串（0.3.0 起）
+is_local_url  : 網址是不是地端；地端一律直連、不走代理（0.4.0 起）
 """
 
 from .asr import TimedTranscriber, Transcriber
 from .extract import verify_quotes
 from .helper import TRANSCRIBE_ONLY, Config, VoiceHelper
 from .llm import LLM
+from .net import is_local_url
 from .results import CaseResult, FieldValue, Segment, Transcript, TranscribeError
 from .templates import MAINTENANCE_4, Field, Template
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 __all__ = [
     "VoiceHelper",
     "TRANSCRIBE_ONLY",
@@ -37,6 +39,7 @@ __all__ = [
     "Segment",
     "TranscribeError",
     "verify_quotes",
+    "is_local_url",
     "Transcriber",
     "TimedTranscriber",
     "LLM",

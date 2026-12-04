@@ -45,8 +45,8 @@ def test_empty_fake_secrets_is_kept_not_replaced_by_keyring(tmp_path):
     fake = DictSecrets()
     s = SettingsStore(app_dir=tmp_path / "設定", secrets=fake)
     assert s.secrets is fake
-    s.set_key("llm", "X")
-    assert fake == {"llm": "X"}
+    s.set_key("llm", "X", "gemini")
+    assert list(fake) == ["llm"] and s.stored_key("llm").value == "X"
 
 
 def test_first_run_until_saved(store):
@@ -75,7 +75,7 @@ def test_key_never_written_to_file(store):
     store.save(s)
     text = store.path.read_text(encoding="utf-8")
     assert SECRET not in text and "api_key" not in text
-    assert store.secrets.get("llm") == SECRET  # 移進認證管理員
+    assert store.stored_key("llm") == (SECRET, "gemini")  # 移進認證管理員，並記下屬於哪個服務
     assert "api_key" not in s.llm  # 呼叫端手上的物件也拿掉
     view = store.public_view(store.load())
     assert view["llm_key_set"] is True and SECRET not in json.dumps(view, ensure_ascii=False)
@@ -83,7 +83,7 @@ def test_key_never_written_to_file(store):
 
 def test_to_config_injects_key_and_repr_masks(store):
     store.save(Settings(llm={"type": "gemini", "model": "gemini-2.5-pro"}))
-    store.set_key("llm", SECRET)
+    store.set_key("llm", SECRET, "gemini")
     config = store.to_config(store.load())
     assert config.llm["api_key"] == SECRET
     assert SECRET not in repr(config)
@@ -92,14 +92,14 @@ def test_to_config_injects_key_and_repr_masks(store):
 
 def test_key_management(store):
     assert not store.has_key("llm")
-    store.set_key("llm", "  k  ")
-    assert store.secrets.get("llm") == "k" and store.has_key("llm")
+    store.set_key("llm", "  k  ", "gemini")
+    assert store.stored_key("llm").value == "k" and store.has_key("llm")
     store.delete_key("llm")
     assert not store.has_key("llm")
     with pytest.raises(ValueError):
-        store.set_key("llm", "  ")
+        store.set_key("llm", "  ", "gemini")
     with pytest.raises(ValueError):
-        store.set_key("other", "k")
+        store.set_key("other", "k", "gemini")
 
 
 @pytest.mark.parametrize(

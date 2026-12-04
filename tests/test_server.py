@@ -205,7 +205,7 @@ def test_settings_key_goes_to_keyring_not_response(env):
     r = client.put("/v1/settings", json=view)
     assert r.status_code == 200 and "SECRET-KEY-42" not in r.text and r.json()["llm_key_set"] is True
     assert "SECRET-KEY-42" not in service.settings_store.path.read_text(encoding="utf-8")
-    assert service.settings_store.secrets.get("llm") == "SECRET-KEY-42"
+    assert service.settings_store.stored_key("llm") == ("SECRET-KEY-42", "gemini")
 
 
 def test_missing_key_falls_back_to_transcribe_only(env):

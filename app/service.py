@@ -20,7 +20,7 @@ from .models import ModelManager  # noqa: E402
 from .settings import Settings, SettingsStore  # noqa: E402
 from .store import RecordStore  # noqa: E402
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 
 class RerunRefused(Exception):
@@ -46,6 +46,7 @@ class Service:
         self.settings_store = settings_store
         self.first_run = settings_store.is_first_run()
         self.settings: Settings = settings_store.load()
+        settings_store.adopt_unowned_keys(self.settings)
         self.records = RecordStore(self.settings.storage_dir)
         self._hook = config_hook or (lambda c: c)
         self._lock = threading.Lock()

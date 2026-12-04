@@ -15,6 +15,7 @@ from typing import Any, Protocol, Sequence, runtime_checkable
 
 import httpx
 
+from .net import open_client
 from .results import Segment
 
 # 半形標點換全形：Whisper 中文輸出常給半形逗號，畫面上會像機器產物
@@ -225,7 +226,7 @@ class OpenAITranscriber:
         data = {"model": self.model, "language": "zh", "prompt": glossary_prompt(glossary, self.intro),
                 "response_format": "json"}
         try:
-            with httpx.Client(timeout=self.timeout, transport=self._transport) as client, p.open("rb") as fh:
+            with open_client(self.base_url, self.timeout, self._transport) as client, p.open("rb") as fh:
                 resp = client.post(
                     f"{self.base_url}/audio/transcriptions",
                     headers=headers,

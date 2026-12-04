@@ -62,16 +62,15 @@ async function load() {
   document.querySelector(`input[name=llm][value=${llmType}]`).checked = true;
   if (llm && llm.type === "gemini") $("gemini-model").value = llm.model || "gemini-2.5-pro";
   if (llm && llm.type === "openai") { $("openai-url").value = llm.base_url || ""; $("openai-model").value = llm.model || ""; }
-  describeDestination("openai-url", "openai-dest");
+  describeDestination("openai-url", "openai-dest", "逐字稿");
   if (llmType === "openai") refreshLocalModels();
-  const keyNote = settings.llm_key_set ? "已設定金鑰（存在 Windows 認證管理員）。要更換才需重新貼上。" : "";
-  $("gemini-key-state").textContent = llm && llm.type === "gemini" ? keyNote : "";
-  showKeyState(settings);
 
   const asr = settings.asr || { type: "local", model: "small" };
   document.querySelector(`input[name=asr][value=${asr.type}]`).checked = true;
   if (asr.type === "openai") { $("asr-url").value = asr.base_url || ""; $("asr-model").value = asr.model || "whisper-1"; }
   $("asr-intro").value = asr.intro || "";
+  describeAudio();
+  showKeyState();
   await renderModels(asr.type === "local" ? (asr.model || "small") : "small");
 
   renderTemplates();
@@ -95,15 +94,39 @@ function isLocalHost(host) {
   return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
 
-function describeDestination(inputId, hintId) {
-  const hint = $(hintId);
-  let host = "";
-  try { host = new URL($(inputId).value.trim()).hostname.toLowerCase(); } catch { hint.textContent = ""; return; }
-  hint.textContent = isLocalHost(host)
-    ? `地端位址（${host}）：資料不離開這台電腦或工廠內網`
-    : `雲端位址：逐字稿會送到 ${host}`;
+function hostOf(inputId) {
+  try { return new URL($(inputId).value.trim()).hostname.toLowerCase(); } catch { return ""; }
 }
-$("openai-url").addEventListener("input", () => describeDestination("openai-url", "openai-dest"));
+
+function describeDestination(inputId, hintId, what) {
+  const host = hostOf(inputId);
+  if (!host) $(hintId).textContent = "";
+  else $(hintId).textContent = isLocalHost(host)
+    ? `地端位址（${host}）：${what}不離開這台電腦或工廠內網`
+    : `雲端位址：${what}會送到 ${host}`;
+}
+$("openai-url").addEventListener("input", () => { describeDestination("openai-url", "openai-dest", "逐字稿"); showKeyState(); });
+
+// 整理方式裡提到錄音的句子，跟著「轉錄模型」目前的選擇變：改用遠端轉錄時，錄音檔確實會送出去
+
+function describeAudio() {
+  describeDestination("asr-url", "asr-dest", "錄音檔");
+  const remote = document.querySelector("input[name=asr]:checked").value === "openai";
+  if (!remote) {
+    $("audio-dest").innerHTML = "錄音只在本機轉成逐字稿，<b>錄音檔不會送出</b>";
+    $("audio-dest-none").textContent = "錄音與逐字稿皆留在本機";
+    $("audio-dest-gemini").textContent = "錄音不送出";
+    return;
+  }
+  const host = hostOf("asr-url");
+  const where = !host ? "「轉錄模型」填的位址"
+    : isLocalHost(host) ? ` ${host}（地端位址，不離開這台電腦或工廠內網）` : ` ${host}`;
+  $("audio-dest").innerHTML = `<b>錄音檔會送到${esc(where)}</b>，由該服務轉成逐字稿`;
+  $("audio-dest-none").textContent = `錄音檔會送到${where}，逐字稿不送去整理`;
+  $("audio-dest-gemini").textContent = `錄音檔會送到${where}`;
+}
+$("asr-url").addEventListener("input", () => { describeAudio(); showKeyState(); });
+document.querySelectorAll("input[name=asr]").forEach((r) => r.addEventListener("change", describeAudio));
 
 // ---- 地端模型清單：只有地端位址才向服務查詢；雲端位址不發出任何查詢、維持手動輸入 ----
 // 伺服器端（/v1/llm/models）會再判斷一次地端，這裡只是不送出無謂的請求。金鑰只帶畫面上當下填的。
@@ -232,16 +255,28 @@ $("logo-reset").addEventListener("click", async () => {
 });
 function refreshLogo() { const t = Date.now(); $("logo").src = `/v1/branding/logo?t=${t}`; $("logo-preview").src = `/v1/branding/logo?t=${t}`; }
 
-// ---- 金鑰狀態與清除：有存金鑰才顯示「清除」；整理服務的 Gemini 與 OpenAI 相容共用同一把 ----
+// ---- 金鑰狀態與清除：有存金鑰才顯示「清除」----
+// 整理服務只存一把，Gemini 與 OpenAI 相容共用位置；伺服器只把金鑰送給它所屬的服務，這裡把結果說清楚。
 
 const SET_HINT = "已設定（留空＝不變）";
-function showKeyState(settings) {
-  $("gemini-key").placeholder = settings.llm_key_set ? SET_HINT : "貼上 Gemini API 金鑰";
-  $("openai-key").placeholder = settings.llm_key_set ? SET_HINT : "";
-  $("asr-key").placeholder = settings.asr_key_set ? SET_HINT : "";
-  document.querySelectorAll(".clear-key").forEach((b) => {
-    b.hidden = !settings[`${b.dataset.slot}_key_set`];
-  });
+function serviceOf(inputId) {  // 與伺服器 service_of 同格式
+  try { return new URL($(inputId).value.trim()).origin; } catch { return null; }
+}
+function showKeyState() {
+  const rows = [
+    ["gemini-key", "gemini-key-state", "llm", "gemini", "貼上 Gemini API 金鑰", "已設定金鑰（存在 Windows 認證管理員）。要更換才需重新貼上。"],
+    ["openai-key", "openai-key-state", "llm", serviceOf("openai-url"), "", ""],
+    ["asr-key", "asr-key-state", "asr", serviceOf("asr-url"), "", ""],
+  ];
+  for (const [inputId, stateId, slot, service, empty, ownNote] of rows) {
+    const set = current[`${slot}_key_set`], owner = current[`${slot}_key_for`];
+    const own = set && owner === service;
+    $(inputId).placeholder = own ? SET_HINT : empty;
+    $(stateId).textContent = !set ? "" : own ? ownNote
+      : owner ? `已存的是 ${owner === "gemini" ? "Gemini" : owner} 的金鑰，不會送給這個服務。`
+        : "已存的金鑰是舊版留下的，無法確認屬於哪個服務，不會送出；需要金鑰請重新貼上。";
+  }
+  document.querySelectorAll(".clear-key").forEach((b) => { b.hidden = !current[`${b.dataset.slot}_key_set`]; });
 }
 document.querySelectorAll(".clear-key").forEach((b) => b.addEventListener("click", async (e) => {
   e.preventDefault();
@@ -264,7 +299,7 @@ function collect() {
   if (llmType === "gemini") {
     llm = { type: "gemini", model: $("gemini-model").value.trim() || "gemini-2.5-pro" };
     if ($("gemini-key").value.trim()) llm.api_key = $("gemini-key").value.trim();
-    else if (!current.llm_key_set) throw new Error("選了 Gemini，請貼上金鑰");
+    else if (current.llm_key_for !== "gemini") throw new Error("選了 Gemini，請貼上金鑰");
   } else if (llmType === "openai") {
     llm = { type: "openai", base_url: $("openai-url").value.trim(), model: $("openai-model").value.trim() };
     if (!llm.base_url || !llm.model) throw new Error("地端服務請填位址與模型名稱");

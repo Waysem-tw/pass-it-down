@@ -2,7 +2,7 @@
 
 用 OpenAI 相容標準網址，不用 Ollama 專屬的 /api/tags——LM Studio、vLLM、llama.cpp 等地端服務都適用。
 外洩防護（只查地端，不讓金鑰或內網位址送到外部）：
-  - 只查地端位址：localhost、*.local、::1、127/8、10/8、192.168/16、172.16/12（與設定頁 isLocalHost 同一套）
+  - 只查地端位址：localhost、*.local、::1、127/8、10/8、192.168/16、172.16/12（判斷在 voice_core，與設定頁 isLocalHost 同一套）
   - 主機名稱不做 DNS 解析：公司內網自訂名稱也視為非地端、不查（寧可少查）
   - 不跟隨轉址、不走環境變數的代理伺服器：避免被轉去外網
   - 只用呼叫端帶來的金鑰，不讀認證管理員已存的金鑰（同一位置可能存的是 Gemini 金鑰）
@@ -10,13 +10,10 @@
 
 from __future__ import annotations
 
-import ipaddress
-from urllib.parse import urlsplit
-
 import httpx
+from voice_core import is_local_url  # 來源見 app/__init__.py
 
 TIMEOUT = 5.0
-_PRIVATE_V4 = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "10.0.0.0/8", "192.168.0.0/16", "172.16.0.0/12")]
 
 
 class NotLocalError(ValueError):
@@ -25,25 +22,6 @@ class NotLocalError(ValueError):
 
 class LookupFailed(RuntimeError):
     """地端服務查不到模型清單；訊息給使用者看，不含金鑰。"""
-
-
-def is_local_url(url: str) -> bool:
-    try:
-        parts = urlsplit(str(url).strip())
-        host = (parts.hostname or "").lower()
-    except ValueError:
-        return False
-    if parts.scheme not in ("http", "https") or not host:
-        return False
-    if host == "localhost" or host.endswith(".local"):
-        return True
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        return False  # 其他主機名稱一律當非地端，不解析 DNS
-    if ip.version == 6:
-        return ip.is_loopback
-    return any(ip in net for net in _PRIVATE_V4)
 
 
 def list_models(base_url: str, api_key: str | None = None, transport: httpx.BaseTransport | None = None) -> list[str]:

@@ -12,7 +12,7 @@
 ;     安裝時刪掉舊資料夾與舊名稱的開機啟動項；舊的設定資料夾與金鑰由程式第一次啟動時搬遷（app/legacy.py）
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 #ifndef SourceDir
   #error 需由 scripts/build.py 傳入 /DSourceDir

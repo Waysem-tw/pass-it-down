@@ -52,6 +52,10 @@ helper.close()
 - **轉錄後端**：任何有 `name` 與 `transcribe(path, glossary)` 的物件；多實作 `transcribe_timed` 就有原句的播放位置。
 - **整理後端**：`gemini`、`openai`（任何 OpenAI 相容服務，例如 Ollama），或任何有 `name` 與 `complete(prompt, timeout)` 的物件。
 
+## 連線與代理
+
+轉錄或整理服務的位址是地端（localhost、`*.local`、127.x、10.x、192.168.x、172.16～31.x）時一律直接連線，不經過環境變數或 Windows 系統設定的代理伺服器。其他位址（包含內網的電腦名稱）照系統代理設定。用 `is_local_url(url)` 可以查一個網址算不算地端。
+
 ## 限制
 
 - 真人錄音只在少數幾段上測過，機台噪音、口音與臺語的辨識率沒有系統性驗證。
